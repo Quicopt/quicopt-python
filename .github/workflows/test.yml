@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run the tests against the newest Pyomo and PuLP and against the oldest ones
+# that the extras in pyproject.toml admit. The weekly run catches a new Pyomo or
+# PuLP release before a release run does: the extras have no upper bounds.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.cell }})
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cell: newest     # the install release.yml does; PuLP 4 needs Python 3.12
+            python: "3.12"
+          - cell: pulp3      # PuLP 3.3, the newest on Python below 3.12
+            python: "3.12"
+            pulp: "==3.3.*"
+          - cell: floor      # the lower bounds of the extras
+            python: "3.9"
+            os: ubuntu-24.04   # ubuntu-latest (26.04) has no Python 3.9
+            pyomo: "==6.9.*"
+            pulp: "==2.9.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[pyomo,pulp,test]" "pyomo${{ matrix.pyomo }}" "pulp${{ matrix.pulp }}"
+          python -m pytest tests/
