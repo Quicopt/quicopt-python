@@ -42,7 +42,7 @@ Example:
 
     PuLP before 3.3.1 has no ``add_variable``; there, create the variables with
     ``pulp.LpVariable("x", lowBound=0, upBound=4)``. The import reads problems
-    from PuLP 2, 3 and 4 alike.
+    from PuLP 2.9, 3 and 4 alike.
 
     The solution is keyed by the PuLP names, and that ``Program`` is
     byte-identical to the one ``quicopt.mathopt`` builds from the same model
