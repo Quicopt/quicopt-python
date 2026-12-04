@@ -28,8 +28,8 @@ Example:
     from quicopt import Client
 
     prob = pulp.LpProblem("mix", pulp.LpMaximize)
-    x = pulp.LpVariable("x", lowBound=0, upBound=4)
-    y = pulp.LpVariable("y", cat="Binary")
+    x = prob.add_variable("x", lowBound=0, upBound=4)
+    y = prob.add_variable("y", cat="Binary")
     prob += 3 * x + 5 * y
     prob += x + 2 * y <= 5
 

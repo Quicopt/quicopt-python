@@ -31,6 +31,7 @@ from quicopt import encode                                  # noqa: E402
 try:
     import pyomo.environ as pyo
     import pulp
+    from pulp_variables import variable
     from quicopt.pyomo import import_model as from_pyomo
     from quicopt.pulp import import_model as from_pulp
 except ImportError:                                         # an extra is absent — nothing to compare
@@ -63,9 +64,9 @@ def _pulp_model():
     Returns:
         LpProblem: The model, its variables named to match the Pyomo declaration order.
     """
-    x1 = pulp.LpVariable("x1", 0, 4)
-    x2 = pulp.LpVariable("x2", cat=pulp.LpBinary)
     p = pulp.LpProblem("m", pulp.LpMaximize)
+    x1 = variable(p, "x1", 0, 4)
+    x2 = variable(p, "x2", cat="Binary")
     p += 3 * x1 + 2 * x2
     p += 2 * x1 + x2 <= 5
     p += x1 - x2 == 1
@@ -87,8 +88,8 @@ def test_feasibility_problem_has_constant_objective():
         return
     from quicopt import Const
 
-    x = pulp.LpVariable("x", 0, 4)
     p = pulp.LpProblem("feas", pulp.LpMinimize)
+    x = variable(p, "x", 0, 4)
     p += 2 * x >= 3
     prog = from_pulp(p)
     assert prog.objective == Const(0.0) and prog.sense == "min"
@@ -101,8 +102,8 @@ def test_duplicate_names_raise():
     if pyo is None:
         print("skip  test_duplicate_names_raise (needs the extras)")
         return
-    a, b = pulp.LpVariable("a b"), pulp.LpVariable("a-b")   # PuLP sanitizes both to "a_b"
     p = pulp.LpProblem("dup", pulp.LpMinimize)
+    a, b = variable(p, "a b"), variable(p, "a_b")          # PuLP turns the space into "_"
     p += a + b
     p += a + b >= 1
     try:

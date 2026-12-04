@@ -24,8 +24,8 @@ Example:
     from quicopt import Client
 
     prob = pulp.LpProblem("mix", pulp.LpMaximize)
-    x = pulp.LpVariable("x", lowBound=0, upBound=4)
-    y = pulp.LpVariable("y", cat="Binary")
+    x = prob.add_variable("x", lowBound=0, upBound=4)
+    y = prob.add_variable("y", cat="Binary")
     prob += 3 * x + 5 * y                     # the first `+=` is the objective
     prob += x + 2 * y <= 5                    # every later one a constraint
 
@@ -39,6 +39,10 @@ Example:
     perform — reach for `import_model` only to hold the ``Program`` itself. No
     PuLP solver runs: ``prob.solve()`` is not called, and no solver need be
     installed.
+
+    PuLP before 3.3.1 has no ``add_variable``; there, create the variables with
+    ``pulp.LpVariable("x", lowBound=0, upBound=4)``. The import reads problems
+    from PuLP 2, 3 and 4 alike.
 
     The solution is keyed by the PuLP names, and that ``Program`` is
     byte-identical to the one ``quicopt.mathopt`` builds from the same model
@@ -99,6 +103,23 @@ def _decl(v):
     return VarDecl(v.name, [], domain, float(lb), float(ub), float(start))
 
 
+def _constraints(prob):
+    """The constraints of a PuLP problem, in the order they were added.
+
+    PuLP 4 returns them from the method ``prob.constraints()``. Up to 3.3.0,
+    ``prob.constraints`` is a dict of them by name. PuLP 3.3.1 and 3.3.2 accept
+    both and warn on the dict.
+
+    Args:
+        prob: The PuLP ``LpProblem``.
+
+    Returns:
+        An iterable of the problem's ``LpConstraint``s.
+    """
+    constraints = prob.constraints
+    return constraints() if callable(constraints) else constraints.values()
+
+
 def import_model(prob):
     """Convert a PuLP ``LpProblem`` into a Quicopt ``Program``.
 
@@ -120,7 +141,7 @@ def import_model(prob):
     sense = "max" if prob.sense == pulp.LpMaximize else "min"
 
     cons = []
-    for c in prob.constraints.values():
+    for c in _constraints(prob):
         lb, ub = _RANGE[c.sense](-float(c.constant))
         _emit(cons, _affine(c), lb, ub)
 
