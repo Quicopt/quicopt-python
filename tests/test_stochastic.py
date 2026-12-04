@@ -36,6 +36,7 @@ except ImportError:                                         # the extra is absen
 
 try:
     import pulp
+    from pulp_variables import variable
 except ImportError:                                         # the [pulp] extra is absent
     pulp = None
 try:
@@ -360,8 +361,9 @@ def test_aggregators_refuse_expressions_of_other_libraries():
         print("skip  test_aggregators_refuse_expressions_of_other_libraries "
               "(needs the [pyomo] and [pulp] extras)")
         return
-    x = pulp.LpVariable("x", 0, 4)
-    d = pulp.LpVariable("d")
+    lp = pulp.LpProblem("other")
+    x = variable(lp, "x", 0, 4)
+    d = variable(lp, "d")
     for (aggregator, args) in ((expectation, (d - x,)), (cvar, (d - x, 0.9)),
                                (maximum, (d - x, 0)), (minimum, (d, x))):
         message = _raises(TypeError, aggregator, *args)

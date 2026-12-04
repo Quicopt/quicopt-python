@@ -280,21 +280,30 @@ class _Aggregate(_ne.NumericExpression):
     expects with no special handling.
     """
 
-    __slots__ = ("_head",)
+    __slots__ = ("_head", "_operands")
 
     def __init__(self, head, args):
         """Build the node.
+
+        The node holds its children itself: Pyomo's base class stored them up
+        to 6.10 and its mixins do from 6.11, so leaning on either ties the node
+        to one version.
 
         Args:
             head: The aggregator's catalog name.
             args: Its arguments — the aggregated quantity, then any level.
         """
-        super().__init__(args)
         self._head = head
+        self._operands = tuple(args)
 
     def nargs(self):
         """The number of child arguments."""
-        return len(self._args_)
+        return len(self._operands)
+
+    @property
+    def args(self):
+        """The child arguments, as Pyomo's walkers read them."""
+        return self._operands
 
     def getname(self, *args, **kwargs):
         """The catalog name, which is how every walker dispatches on this node."""

@@ -36,6 +36,7 @@ except ImportError:                                         # the extra is absen
 
 try:
     import pulp
+    from pulp_variables import variable
 except ImportError:                                         # the [pulp] extra is absent
     pulp = None
 try:
@@ -263,7 +264,9 @@ def test_an_index_from_another_library_is_named():
         return
     m = pyo.ConcreteModel()
     t = lookup_table(m, "t", [1.0, 2.0, 3.0])
-    message = _raises(TypeError, t.__getitem__, pulp.LpVariable("k", 0, 2, cat="Integer"))
+    other = pulp.LpProblem("other")                         # PuLP 4 drops k's data with its problem
+    k = variable(other, "k", 0, 2, cat="Integer")
+    message = _raises(TypeError, t.__getitem__, k)
     assert "Pyomo expression" in message and "LpVariable" in message, message
 
 
