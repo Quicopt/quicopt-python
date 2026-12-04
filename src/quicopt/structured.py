@@ -317,11 +317,28 @@ class _Decided(_ne.NumericExpression):
     and evaluating it locally is an error.
     """
 
-    __slots__ = ()
+    __slots__ = ("_operands",)
+
+    def __init__(self, args):
+        """Hold the children.
+
+        The node holds them itself: Pyomo's base class stored them up to 6.10
+        and its mixins do from 6.11, so leaning on either ties the node to one
+        version.
+
+        Args:
+            args: The child expressions.
+        """
+        self._operands = tuple(args)
 
     def nargs(self):
         """The number of child arguments."""
-        return len(self._args_)
+        return len(self._operands)
+
+    @property
+    def args(self):
+        """The child arguments, as Pyomo's walkers read them."""
+        return self._operands
 
     def is_fixed(self):
         """Never fixed: the value is a decision."""
