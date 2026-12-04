@@ -102,9 +102,8 @@ def _decl(v):
 def import_model(prob):
     """Convert a PuLP ``LpProblem`` into a Quicopt ``Program``.
 
-    Variables are named by their PuLP name, matching ``quicopt.mathopt`` (and unlike
-    ``quicopt.pyomo``'s positional names), so solutions line up with what the author
-    wrote. A problem with no objective set is a feasibility problem — PuLP's own
+    Variables are named by their PuLP name, matching ``quicopt.mathopt``, so
+    solutions line up with what the author wrote. A problem with no objective set is a feasibility problem — PuLP's own
     reading — and becomes a constant ``0`` objective. Two variables sharing a name
     **raise**: PuLP sanitizes names, so distinct variables can collide, and importing
     them would silently merge them into one.

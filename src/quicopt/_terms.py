@@ -21,6 +21,7 @@ An infinite bound is not a row — it is a free direction, and is dropped.
 """
 from __future__ import annotations
 
+from collections import Counter
 from math import isfinite
 
 from .ir import Apply, Const, Constraint, Nonneg, Zero
@@ -105,3 +106,34 @@ def _emit(cons, f, lb, ub):
         cons.append(Constraint(_minus(f, lb), Nonneg(), []))
     if isfinite(ub):                           # ub − f ≥ 0
         cons.append(Constraint(_geq(ub, f), Nonneg(), []))
+
+
+def _labels(names, identifiers):
+    """Return the label each variable is sent with.
+
+    A variable's label is the name it has in the modeling library, or ``""``
+    where that name could not tell it apart in a result. A result reports a
+    variable under its label, or under its identifier when it has none, and the
+    service requires those reported names to differ. So a variable gets no label
+    when it has no name, when its name is its identifier anyway, when another
+    variable has the same name, and when its name is the identifier a variable
+    without a label is reported under. Clearing one label can cause the last
+    case for another, hence the loop; identifiers differ from each other, so it
+    ends.
+
+    Args:
+        names: Each variable's name in the modeling library (``""`` for none).
+        identifiers: Each variable's name inside the ``Program``, all different.
+
+    Returns:
+        list[str]: The labels, in the order of ``names``.
+    """
+    labels = ["" if name == identifier else name for name, identifier in zip(names, identifiers)]
+    while True:
+        reported = [label or identifier for label, identifier in zip(labels, identifiers)]
+        uses = Counter(reported)
+        clashing = [i for i, label in enumerate(labels) if label and uses[reported[i]] > 1]
+        if not clashing:
+            return labels
+        for i in clashing:
+            labels[i] = ""
