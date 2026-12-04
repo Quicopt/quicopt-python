@@ -110,7 +110,7 @@ storage where the home directory does not survive the run (CI, containers, Colab
 
 # The same address as the Julia, Ruby and R clients' DEFAULT_BASE_URL, so every
 # client reaches the same server out of the box.
-DEFAULT_BASE_URL = "https://quicoptapi.pgi.fz-juelich.de"
+DEFAULT_BASE_URL = "https://api.quicopt.com"
 """The Quicopt service a [`Client`][quicopt.client.Client] targets when no
 ``base_url`` is given."""
 
