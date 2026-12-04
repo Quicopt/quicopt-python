@@ -506,13 +506,15 @@ def _enc_var_decl(io, vd):
     """Encode a ``VarDecl`` into its message body.
 
     Emits name (1), the repeated axis names (2), the integer domain code (3), the
-    lower/upper ``Bound`` messages (4, 5), and the ``start`` value (6). The start
-    is *always* emitted even when ``0.0`` so it survives proto3 default-omission.
+    lower/upper ``Bound`` messages (4, 5), the ``start`` value (6) and the label
+    (7). The start is *always* emitted even when ``0.0`` so it survives proto3
+    default-omission. The label is emitted only when it is not empty, so a
+    declaration without one keeps the bytes it always had.
 
     Args:
         io: The byte sink.
         vd: The [`VarDecl`][quicopt.ir.VarDecl] to encode (``name``, ``axes``,
-            ``domain``, ``lower``, ``upper``, ``start``).
+            ``domain``, ``lower``, ``upper``, ``start``, ``label``).
 
     Returns:
         None. The fields are appended to ``io``.
@@ -524,6 +526,8 @@ def _enc_var_decl(io, vd):
     _wmsg(io, 4, _bound_msg(vd.lower))
     _wmsg(io, 5, _bound_msg(vd.upper))
     _wdouble(io, 6, vd.start)
+    if vd.label:
+        _wstr(io, 7, vd.label)
 
 
 def _enc_index_set(io, s):

@@ -104,9 +104,8 @@ Minimum loads and fees:
 
     result = Client(api_key="…").solve(m)
     print(result.objective)                       # 300.0
-    # the deliveries ship[0, 0], ship[0, 1], …, ship[2, 2] are x1 to x9 in the solution
-    print([result.solution[f"x{k}"] for k in range(1, 10)])
-    # [25.0, 10.0, 0.0, 0.0, 0.0, 0.0, 15.0, 20.0, 20.0]
+    print([[result.solution[m.ship[w, c].name] for c in range(3)] for w in range(3)])
+    # [[25.0, 10.0, 0.0], [0.0, 0.0, 0.0], [15.0, 20.0, 20.0]]
     ```
 
     Warehouse 1 stays closed. Warehouse 0 sends its full 25 units to customer 0

@@ -222,6 +222,18 @@ def _partition():                                           # a live and a fixed
                     "split": PartitionDecl(4, 3, start=[3, 1, 3, 2], fixed=True)})
 
 
+def _labels():                                              # the name a result reports
+    # A labelled scalar, whose label no identifier could be, an unlabelled scalar
+    # and a labelled family.
+    return Program(
+        sets=[IndexSet("I", [1, 2])],
+        vars=[VarDecl("x1", [], INTEGER, 0.0, 10.0, 0.0, "flow[berlin,1]"),
+              VarDecl("x2", [], CONTINUOUS, 0.0, 1.0, 0.0),
+              VarDecl("x3", ["I"], BINARY, 0.0, 1.0, 0.0, "geöffnet")],
+        objective=Apply("+", [Var("x1"), Var("x2"), Var("x3", (1,)), Var("x3", (2,))]),
+        sense="max")
+
+
 FIXTURES = {
     "scalar_nlp": _scalar_nlp,
     "bounds_zero_start": _bounds_zero_start,
@@ -235,6 +247,7 @@ FIXTURES = {
     "struct_stoch": _struct_stoch,
     "holes_blocks": _holes_blocks,
     "partition": _partition,
+    "labels": _labels,
 }
 
 

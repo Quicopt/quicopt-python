@@ -263,13 +263,20 @@ class VarDecl:
     """A variable declaration: ``name`` over the product of the index sets in
     ``axes`` (``[]`` ⇒ scalar), ranging over ``domain``, with ``lower``/``upper``
     bounds and an initial ``start``. A bound is a float, or the ``str`` name of a
-    Param table when it varies by index."""
+    Param table when it varies by index.
+
+    Expressions refer to the variable by ``name``. ``label`` is the name a result
+    reports it under; empty means ``name`` itself. Nothing looks a label up, so it
+    can be any text: an importer that numbers its variables (``x1``, ``x2``) puts
+    the name each one has in its modeling library here. The names a result
+    reports must differ across a ``Program``'s variables."""
     name: str
     axes: list                  # list[str] of set names; [] ⇒ scalar
     domain: Domain
     lower: object               # float scalar, or str = name of a Param table
     upper: object
     start: float
+    label: str = ""             # the name a result reports; "" ⇒ ``name``
 
 
 @dataclass

@@ -28,16 +28,17 @@ Example:
 
     result = Client(api_key="…").solve(m)     # the import below happens inside
     print(result.status, result.objective)    # optimal 14.0
-    print(result.solution)                    # {'x1': 3.0, 'x2': 1.0}
+    print(result.solution)                    # {'x': 3.0, 'y': 1.0}
     ```
 
     [`Client.solve`][quicopt.client.Client.solve] takes the Pyomo model as it
     stands and calls this module on the way out, so the import is not a step to
     perform — reach for `import_model` only to hold the ``Program`` itself.
 
-    Note what the solution is keyed by: ``x1``/``x2``, not ``m.x``/``m.y``.
-    Variables are named positionally, because Pyomo has already expanded indexed
-    components and declaration order is what is left to identify them by.
+    The solution is keyed by the names the variables have in the model: ``x`` and
+    ``y`` here, ``flow[berlin,1]`` for a member of an indexed variable and
+    ``plant.output`` for a variable in a block. So ``result.solution[v.name]`` is
+    the value of the variable ``v``.
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ from math import inf
 
 import pyomo.environ as pyo
 
-from ._terms import _emit, _sum
+from ._terms import _emit, _labels, _sum
 from .ir import (Const, Var, Apply, VarDecl, Program, SourceRef, StructRef, TableRef,
                  Parametric, Empirical, PermutationDecl, PartitionDecl,
                  CONTINUOUS, INTEGER, BINARY, SEMICONTINUOUS, SEMIINTEGER)
@@ -367,6 +368,42 @@ def _domain(v, holed):
     return BINARY if v.is_binary() else INTEGER if v.is_integer() else CONTINUOUS
 
 
+def _var_decl(v, identifier, label, holed):
+    """The declaration of the Pyomo decision variable ``v``.
+
+    A fixed variable is pinned: both bounds are its value. An absent bound is
+    infinite, which leaves that direction free. The variable starts at its
+    Pyomo value when it has one, at 0 when its domain has a hole (0 is then
+    always a value it can take), and otherwise at 0 moved into its bounds.
+
+    Args:
+        v: The Pyomo ``VarData``.
+        identifier: Its name inside the ``Program``.
+        label: The name a result reports it under (``""`` for the identifier).
+        holed: Whether ``v`` was marked by ``semicontinuous``/``semiinteger``.
+
+    Returns:
+        VarDecl: The scalar declaration.
+
+    Raises:
+        ValueError: If ``v`` is fixed without a value: the pin would have no
+            value to pin to, and absent bounds would make the variable free.
+    """
+    if v.fixed and v.value is None:
+        raise ValueError(f"variable '{v.name}' is fixed but has no value")
+    domain = _domain(v, holed)
+    lb, ub = (v.value, v.value) if v.fixed else (v.lb, v.ub)
+    lb = -inf if lb is None else lb
+    ub = inf if ub is None else ub
+    if v.value is not None:
+        start = v.value
+    elif domain in (SEMICONTINUOUS, SEMIINTEGER):
+        start = 0.0
+    else:
+        start = min(max(0.0, lb), ub)
+    return VarDecl(identifier, [], domain, float(lb), float(ub), float(start), label)
+
+
 def _blocks(structured, name, sources):
     """Build the ``Program``'s blocks from the model's registry.
 
@@ -397,8 +434,9 @@ def _blocks(structured, name, sources):
 def import_model(m):
     """Convert a Pyomo ``ConcreteModel`` into a Quicopt ``Program``.
 
-    Each ``VarData`` becomes a scalar ``VarDecl`` (``x{i}`` in declaration order)
-    carrying its bounds and domain (``Binary``→``BINARY``, integer domains→
+    Each ``VarData`` becomes a scalar ``VarDecl``, named ``x{i}`` in declaration
+    order and labelled with its Pyomo name, which is what a result reports it
+    under. The declaration carries its bounds and domain (``Binary``→``BINARY``, integer domains→
     ``INTEGER``, else ``CONTINUOUS``); the active objective and every constraint
     become Quicopt expressions. Requires exactly one active objective; an absent
     Pyomo variable bound means unbounded in that direction (±Inf). A variable that
@@ -436,24 +474,14 @@ def import_model(m):
     var = lambda v: (SourceRef(sources[id(v)][1]) if id(v) in sources
                      else Var(name[id(v)], ()))
 
-    vars = []
+    decisions = []
     for v in vis:
         if id(v) in sources:                   # a random variable is declared, never decided
             _check_source(v, sources[id(v)][1])
-            continue
-        if v.fixed and v.value is None:            # else the pin below is (None, None) ⇒ ±Inf ⇒ silently free
-            raise ValueError(f"variable '{v.name}' is fixed but has no value")
-        domain = _domain(v, id(v) in holes)
-        lb, ub = (v.value, v.value) if v.fixed else (v.lb, v.ub)   # a fixed var ⇒ a [val, val] pin
-        lb = -inf if lb is None else lb                            # an absent Pyomo bound ⇒ ±Inf (free)
-        ub =  inf if ub is None else ub
-        if v.value is not None:
-            start = v.value
-        elif domain in (SEMICONTINUOUS, SEMIINTEGER):
-            start = 0.0                                            # 0 is in a holed domain: start off
         else:
-            start = min(max(0.0, lb), ub)                          # clamp 0 into [lb, ub]
-        vars.append(VarDecl(name[id(v)], [], domain, float(lb), float(ub), float(start)))
+            decisions.append(v)
+    labels = _labels([v.name for v in decisions], [name[id(v)] for v in decisions])
+    vars = [_var_decl(v, name[id(v)], label, id(v) in holes) for v, label in zip(decisions, labels)]
 
     objs = list(m.component_data_objects(pyo.Objective, active=True))
     if len(objs) != 1:
